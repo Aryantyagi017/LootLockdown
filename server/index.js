@@ -3,6 +3,11 @@ const http=require("node:http"),crypto=require("node:crypto"),fs=require("node:f
 const {Room}=require("./game");
 const WEB=path.resolve(__dirname,"../web");
 const files={"/":"index.html","/index.html":"index.html","/styles.css":"styles.css","/client.js":"client.js","/progression.js":"progression.js","/icon.png":"icon.png"};
+const apiPaths=new Set(["/api/create","/api/join","/api/sync","/api/leave","/api/health"]);
+function crazyOrigin(origin){
+ if(typeof origin!=="string")return false;
+ try{const u=new URL(origin);return u.protocol==="https:"&&u.origin===origin&&(!u.port||u.port==="443")&&(u.hostname==="crazygames.com"||u.hostname.endsWith(".crazygames.com"));}catch{return false}
+}
 const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".png":"image/png"};
 function createServer(options={}){
  const rooms=new Map(),sessions=new Map(),rate=new Map();
@@ -13,7 +18,18 @@ function createServer(options={}){
  const server=http.createServer(async(req,res)=>{
   try{
    const pathname=new URL(req.url,"http://localhost").pathname;
-   if(req.method==="GET"&&pathname==="/api/health"){respond(res,200,{ok:true,rooms:rooms.size,protocol:2,version:"0.3.0"});return}
+   if(apiPaths.has(pathname)){
+    const allowed=crazyOrigin(req.headers.origin);
+    res.setHeader("Vary","Origin");
+    if(allowed){
+     res.setHeader("Access-Control-Allow-Origin",req.headers.origin);
+     res.setHeader("Access-Control-Allow-Methods","GET, POST, OPTIONS");
+     res.setHeader("Access-Control-Allow-Headers","Content-Type");
+     res.setHeader("Access-Control-Max-Age","600");
+    }
+    if(req.method==="OPTIONS"){res.writeHead(allowed?204:403);res.end();return}
+   }
+   if(req.method==="GET"&&pathname==="/api/health"){respond(res,200,{ok:true,rooms:rooms.size,protocol:2,version:"0.3.1"});return}
    if(req.method==="GET"&&files[pathname]){
     let f=path.join(WEB,files[pathname]);res.writeHead(200,{"Content-Type":types[path.extname(f)],"Cache-Control":"no-cache","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'","Referrer-Policy":"no-referrer"});
     fs.createReadStream(f).on("error",()=>res.destroy()).pipe(res);return;
