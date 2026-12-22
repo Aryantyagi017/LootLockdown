@@ -1,0 +1,9 @@
+{
+  "name": "loot-lockdown",
+  "version": "0.2.1",
+  "private": true,
+  "description": "Original host-authoritative multiplayer treasure extraction party game",
+  "engines": {"node": ">=20"},
+  "scripts": {"start":"node server/index.js", "test":"node --test tests/*.test.js"},
+  "license":"UNLICENSED"
+}

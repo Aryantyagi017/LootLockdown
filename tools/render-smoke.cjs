@@ -1,0 +1,21 @@
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict"),path=require("node:path");
+process.chdir(path.join(__dirname,".."));
+const{createCanvas}=require("@napi-rs/canvas");
+const{Room}=require("../server/game.js");
+const W=1280,H=720,c=createCanvas(W,H),els=new Map(),data=new Map();
+class Element{constructor(id){this.id=id;this.style={};this.dataset={};this.textContent="";this.hidden=false;this.value="";this.classList={toggle(){}};this.firstElementChild={style:{}};}set innerHTML(x){this._html=x;for(const m of x.matchAll(/id="([^"]+)"/g))if(!els.has(m[1]))els.set(m[1],new Element(m[1]));}get innerHTML(){return this._html||""}setAttribute(){}addEventListener(){}focus(){}getBoundingClientRect(){return{width:W,height:H,left:0,top:0}}}
+for(const id of ["app","ui","toast","joy"])els.set(id,new Element(id));els.set("arena",c);c.addEventListener=()=>{};c.setPointerCapture=()=>{};
+const context=vm.createContext({console,performance,Math,URLSearchParams,AbortController,setTimeout:()=>1,clearTimeout:()=>{},requestAnimationFrame:()=>{},localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},document:{getElementById:id=>{if(!els.has(id))els.set(id,new Element(id));return els.get(id)}},window:{addEventListener:()=>{}},location:{search:"",pathname:"/",origin:"http://localhost:8080"},history:{replaceState(){}},devicePixelRatio:1,ResizeObserver:class{observe(){}},navigator:{},confirm:()=>true,prompt:()=>{},fetch:()=>{throw Error("not used")},room:null,snap:null});
+vm.runInContext(fs.readFileSync("web/client.js","utf8"),context);
+assert.match(els.get("ui").innerHTML,/CREATE ROOM/);
+vm.runInContext("render(1,0.016)",context);fs.writeFileSync("docs/assets/menu-background-render.png",c.toBuffer("image/png"));
+let r=new Room("DEMOX",{round:120,countdown:.1}),a=r.add("Mint"),b=r.add("Amber",1),d=r.add("Violet",2);a.ready=b.ready=d.ready=true;
+context.snap=r.snapshot(a);vm.runInContext("accept(snap)",context);assert.match(els.get("ui").innerHTML,/LIVE ROOM/);
+r.start(a);r.tick(.11);a.x=8.6;a.y=9.2;b.x=10.1;b.y=9.1;d.x=8.4;d.y=7.9;a.bag=[r.item("gem",0,0),r.item("relic",0,0)];r.recalc(a);a.ability="shield";context.snap=r.snapshot(a);vm.runInContext("accept(snap)",context);assert.match(els.get("ui").innerHTML,/CARRIED LOOT/);assert.equal(els.get("lootValue").textContent,150);
+for(let i=0;i<30;i++)vm.runInContext("render(2,0.016)",context);fs.writeFileSync("docs/assets/arena-render.png",c.toBuffer("image/png"));
+r.finish("test");context.snap=r.snapshot(a);vm.runInContext("accept(snap)",context);assert.match(els.get("ui").innerHTML,/LOCKED OUT/);console.log("PASS: browser client script executed through home, lobby, match HUD, Canvas rendering, results (DOM mocked; not an actual browser)." );
+let r2=new Room("SUNXX",{round:120,countdown:.1}),a2=r2.add("Temple"),b2=r2.add("Rival",1);r2.configureArena("temple");a2.ready=b2.ready=true;r2.start(a2);r2.tick(.11);r2.clock=r2.rush.at-.02;r2.tick(.05);a2.x=14.1;a2.y=7.4;b2.x=12;b2.y=5;
+context.snap=r2.snapshot(a2);vm.runInContext("lastMatch=-1;positions.clear();lastResult='';screen='home';accept(snap)",context);
+assert.match(els.get("rushInfo").textContent,/SUNSTONE/i);
+for(let i=0;i<30;i++)vm.runInContext("render(3,0.016)",context);fs.writeFileSync("docs/assets/temple-render.png",c.toBuffer("image/png"));
+console.log("PASS: Temple map with authoritative Sunstone state and HUD (mock DOM, Canvas renderer).");

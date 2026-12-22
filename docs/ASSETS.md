@@ -1,0 +1,2 @@
+# Asset provenance
+All procedural wall/arena shapes, character models, Canvas illustrations, UI, generated sound tones and the original app icon were created for this project. No existing game's maps, artwork, characters, music or proprietary interface was copied. The Unity client uses engine-provided primitive meshes, bundled font and Standard shader through Unity. Runtime server and browser client have no external npm dependencies. Unity and its packages are subject to their own licenses/terms. The optional future Google SDK is not bundled.
