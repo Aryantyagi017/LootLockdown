@@ -30,7 +30,7 @@ test("two independent HTTP clients share a real room, move, pick up, extract, ag
  }
  assert.equal(a.snap.state,"results");assert.equal(b.snap.state,"results");
  assert(a.self().extracted&&b.self().extracted,"both must genuinely extract through gates");
- assert.deepEqual(a.snap.results,b.snap.results);assert(a.snap.results.every(r=>r.secured>0));
+ assert.deepEqual(a.snap.results,b.snap.results);assert(a.snap.results.every(r=>r.secured>0&&r.xp>0&&r.completed===true&&r.lootCollected>0));
  await wait(35);let j=await a.sync("lobby");assert.equal(j.status,200);await wait(35);await b.sync("");assert.equal(a.snap.state,"lobby");assert.equal(b.snap.state,"lobby");
  let invalid=await a.req("sync",{token:"invalid",seq:1});assert.equal(invalid.status,401);
  console.log("NETWORK PROOF",JSON.stringify({room:s.code,clients:[a.snap.you,b.snap.you],remoteMovement:true,extraction:true,sameResults:true,rematchLobby:true}));

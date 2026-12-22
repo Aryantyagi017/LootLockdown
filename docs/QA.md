@@ -1,7 +1,7 @@
-# Verification report — MVP v0.2.1
+# Verification report — MVP v0.3.0
 
 ## Executed tests (Node 24)
-15 tests passed, no failures:
+20 tests passed, no failures:
 1. Host and ready requirements, two-real-player minimum, six-player room cap.
 2. Exclusive authoritative pickup, speed normalization, client value manipulation rejected, tokens absent in other players' snapshots.
 3. Shove spilling, cooldown, repeated-shove immunity, shield protection, dropped-loot victim exclusion.
@@ -22,13 +22,19 @@
 
 Network shove regression additionally checks the server-confirmed dash, remote dash state and per-player action acknowledgement.
 
+16. Existing local profile coins, skin and statistics survive career migration.
+17. Match receipts prevent repeated awards, level and mission bonuses are awarded once.
+18. UTC reset and practice exclusion for multiplayer missions; disconnected results receive no award.
+19. XP computed from server-observed actions, extraction, victory and Sunstone; practice half XP.
+20. Mocked browser engine: career page, cosmetics navigation, progression results and duplicate snapshot protection.
+
 Repeat with npm test.
 
 ## Web client verification
 - JS syntax checks passed.
-- HTTP server returned home, CSS, JS, icon and health data successfully.
+- HTTP server returned home, CSS, JS, progression.js, icon and health data successfully.
 - Client script executed through home, lobby, match HUD, results with mocked DOM and @napi-rs/canvas renderer. Both arena debug frames rendered and visually inspected, including minimap and Sunstone marker. Optional repeat: install @napi-rs/canvas as development dependency and run node tools/render-smoke.cjs.
-- An actual Chromium binary was unavailable. Full CSS rendering, actual browser clicks, mobile touch, browser audio and device performance were not verified.
+- An actual Chromium binary was unavailable for v0.3 testing. v0.2.1 live deployment and two online clients had been tested previously. Full CSS rendering, actual browser clicks, mobile touch, browser audio and device performance were not verified.
 
 ## Unity and native release
 Unity Editor/Android SDK were not installed. Source/JSON structure checks passed, but compiler and editor scene generation did not run. Unity-to-browser networking, Android APK/AAB, touch controls, native audio, rendering, permission settings, mobile performance are unverified. Before release verify on Windows with the provided instructions. No native build, real public deployment, account registration, AdMob/Firebase/IAP integration or revenue is claimed.

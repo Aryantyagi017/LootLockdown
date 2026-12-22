@@ -2,7 +2,7 @@
 const http=require("node:http"),crypto=require("node:crypto"),fs=require("node:fs"),path=require("node:path");
 const {Room}=require("./game");
 const WEB=path.resolve(__dirname,"../web");
-const files={"/":"index.html","/index.html":"index.html","/styles.css":"styles.css","/client.js":"client.js","/icon.png":"icon.png"};
+const files={"/":"index.html","/index.html":"index.html","/styles.css":"styles.css","/client.js":"client.js","/progression.js":"progression.js","/icon.png":"icon.png"};
 const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".png":"image/png"};
 function createServer(options={}){
  const rooms=new Map(),sessions=new Map(),rate=new Map();
@@ -13,7 +13,7 @@ function createServer(options={}){
  const server=http.createServer(async(req,res)=>{
   try{
    const pathname=new URL(req.url,"http://localhost").pathname;
-   if(req.method==="GET"&&pathname==="/api/health"){respond(res,200,{ok:true,rooms:rooms.size,protocol:2,version:"0.2.1"});return}
+   if(req.method==="GET"&&pathname==="/api/health"){respond(res,200,{ok:true,rooms:rooms.size,protocol:2,version:"0.3.0"});return}
    if(req.method==="GET"&&files[pathname]){
     let f=path.join(WEB,files[pathname]);res.writeHead(200,{"Content-Type":types[path.extname(f)],"Cache-Control":"no-cache","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'","Referrer-Policy":"no-referrer"});
     fs.createReadStream(f).on("error",()=>res.destroy()).pipe(res);return;

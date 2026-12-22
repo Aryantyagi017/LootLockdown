@@ -1,4 +1,4 @@
-# Loot Lockdown — networked MVP v0.2.1
+# Loot Lockdown — networked MVP v0.3.0
 
 An original 2–6 player treasure-extraction party game with an authoritative Node server, a polished-styled Canvas browser client, and a Unity 6 landscape Android client source project targeting the same API.
 
@@ -19,6 +19,14 @@ An original 2–6 player treasure-extraction party game with an authoritative No
 - If Windows asks for firewall permission for Node, allow it only on your trusted private network if appropriate. Do not enable public network access or port-forward unencrypted HTTP.
 - Host computer must stay on and the Node terminal must remain running.
 - Some campus/guest networks isolate devices, so LAN connection may fail. Use a trusted private network or an appropriately configured HTTPS deployment.
+
+## v0.3 — Raider Career
+- Level up every 100 XP; each level gives 20 cosmetic coins.
+- Server-observed match actions and extraction determine XP. Practice earns half XP.
+- Three optional daily multiplayer missions (finish 2 heists, secure 300 loot, activate 3 powers). Rewards are cosmetic coins and daily progress resets at 00:00 UTC without penalties or streaks.
+- Career screen and match summaries show XP, level, missions, stats and cosmetic skins. Existing local skins, coins and career counters are preserved.
+- Career balances and receipts are browser-local demo data, not secure accounts or purchased currency. Existing Unity client remains compatible with server results but does not yet have the career UI. Deploy and test the updated browser build on real devices.
+- See docs/V0.3_UPDATE.md for upgrading your existing Git repo in place.
 
 ## v0.2.1 — mobile action hotfix
 - Two-thumb controls: action inputs are sent on pointer press, even during joystick movement.
@@ -64,11 +72,11 @@ The Unity/ folder is a separate client project. It connects to the SAME Node ser
 Unity source uses UnityWebRequest and HTTP JSON snapshots rather than Netcode/Relay, so no networking package or account is needed for LAN testing. Unity development HTTP is allowed only in development builds; production HTTPS required. No APK/AAB has been generated here.
 
 ## Public internet deployment
-Server code supports real HTTP network clients, and Dockerfile is included. You still need a running public HTTPS host with persistent process and configuration. Public internet has not been deployed. See docs/DEPLOYMENT.md and do not expose the basic LAN HTTP service to the open internet without TLS, authentication and abuse protections.
+Server code supports real HTTP network clients, and Dockerfile is included. You still need a running public HTTPS host with persistent process and configuration. The v0.2.1 public beta was deployed and tested by the owner; v0.3 is a local tested update awaiting deployment. See docs/DEPLOYMENT.md and do not expose the basic LAN HTTP service to the open internet without TLS, authentication and abuse protections.
 
 ## Included and pending
 - Code: authoritative game simulation, room codes/ready/start, two-to-six human slots, practice CPUs, treasure value/weight, collection/drop/shove, shield/dash/magnet, scanner hazards, switch and extraction gates, synchronized timer, results/rematch, web renderer/UI, six local cosmetic colours, sound, Unity client source, developer icon, test and setup documentation.
 - Pending: actual Unity compile/Android device and browser interaction QA; dedicated online hosting; production identities/persistence/security; real matchmaking/friend accounts; Duo and additional maps; polished 3D animations, richer effects, true device profiling; AdMob/Firebase/IAP configuration and Play Store release.
 - Browser practice uses the local Node server with CPU opponents, not a standalone HTML or fully offline Unity release. The game has no actual ads or purchases.
 
-See docs/QA.md for all 15 passing tests and precise limitations, and docs/V0.2_CHANGELOG.md for beta playtest priorities.
+See docs/QA.md for all 20 passing tests and precise limitations, and docs/V0.2_CHANGELOG.md for beta playtest priorities.

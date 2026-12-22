@@ -84,7 +84,7 @@ class Room{
   this.players.forEach((q,i)=>{
    q.x=this.arena.spawns[i][0];q.y=this.arena.spawns[i][1];q.dx=q.dy=0;q.dir=0;q.inputUntil=0;q.bag=[];q.value=q.weight=q.secured=q.stolen=0;
    q.extracted=false;q.extractAt=null;q.gateProgress=0;q.ability="";q.dashUntil=q.shieldUntil=q.magnetUntil=q.shoveUntil=q.immuneUntil=q.stunUntil=q.pickupUntil=q.trapUntil=0;
-   q.botPlan=null;q.think=0;q.actionFeedback={};
+   q.botPlan=null;q.think=0;q.actionFeedback={};q.lootCollected=0;q.shoveHits=0;q.abilitiesUsed=0;
   });
   // Spawn deterministic starter loot near each hunter, then weighted random loot.
   this.players.forEach(q=>{this.loot.push(this.item("gold",q.x+(q.x<14?.85:-.85),q.y));});
@@ -139,14 +139,14 @@ class Room{
   q.immuneUntil=this.clock+CONFIG.immunity;q.stunUntil=this.clock+.32;
   const items=[...q.bag].sort((a,b)=>a.value-b.value);let lost=0,target=Math.ceil(q.value*.28);
   for(const t of items){if(lost>=target)break;lost+=t.value;q.bag=q.bag.filter(v=>v.id!==t.id);this.drop(t,q,lost,p);}
-  this.recalc(q);
+  this.recalc(q);p.shoveHits=(p.shoveHits||0)+1;
   const d=Math.max(.01,dist(p,q)),nx=q.x+(q.x-p.x)/d*.46,ny=q.y+(q.y-p.y)/d*.46;if(!this.blocked(nx,ny)){q.x=nx;q.y=ny;}
   if(lost)this.event("spill",p.id,p.name+" spilled "+lost+" from "+q.name,q.x,q.y);
   return true;
  }
  useAbility(p){
   if(!p.ability||p.stunUntil>this.clock)return false;
-  const a=p.ability;p.ability="";
+  const a=p.ability;p.ability="";p.abilitiesUsed=(p.abilitiesUsed||0)+1;
   if(a==="dash")p.dashUntil=this.clock+1.2;if(a==="shield")p.shieldUntil=this.clock+6;if(a==="magnet")p.magnetUntil=this.clock+5;
   this.event("ability",p.id,p.name+" used "+a,p.x,p.y);return true;
  }
@@ -170,7 +170,7 @@ class Room{
   if(p.pickupUntil<=this.clock){
    const radius=p.magnetUntil>this.clock?2.3:CONFIG.pickupRadius;
    const list=this.loot.filter(t=>t.available<=this.clock&&(t.blockedId!==p.id||t.blockedUntil<=this.clock)&&p.weight+t.weight<=CONFIG.capacity&&dist(p,t)<=radius&&this.clearLine(p,t)).sort((a,b)=>dist(p,a)-dist(p,b));
-   if(list.length){const t=list[0];this.loot=this.loot.filter(q=>q.id!==t.id);p.bag.push(t);this.recalc(p);p.pickupUntil=this.clock+.10;if(t.stolenBy===p.id&&t.stolenFrom!==p.id)p.stolen+=t.value;this.event("pickup",p.id,"+"+t.value,t.x,t.y);if(t.kind==="sunstone")this.event("rushClaim",p.id,p.name+" grabbed the Sunstone!",t.x,t.y);}
+   if(list.length){const t=list[0];this.loot=this.loot.filter(q=>q.id!==t.id);p.bag.push(t);p.lootCollected=(p.lootCollected||0)+t.value;this.recalc(p);p.pickupUntil=this.clock+.10;if(t.stolenBy===p.id&&t.stolenFrom!==p.id)p.stolen+=t.value;this.event("pickup",p.id,"+"+t.value,t.x,t.y);if(t.kind==="sunstone")this.event("rushClaim",p.id,p.name+" grabbed the Sunstone!",t.x,t.y);}
   }
   if(!p.ability){const t=this.powers.find(t=>dist(p,t)<.74&&this.clearLine(p,t));if(t){p.ability=t.kind;this.powers=this.powers.filter(q=>q!==t);this.event("power",p.id,p.name+" found "+t.kind,t.x,t.y)}}
   const g=this.arena.gates.find(g=>this.gateOpen(g)&&dist(p,g)<g.r);
@@ -218,13 +218,18 @@ class Room{
  }
  finish(reason){
   this.state="results";this.remaining=Math.max(0,this.remaining);this.endReason=reason;
-  this.results=this.players.map(p=>({id:p.id,name:p.name,skin:p.skin,bot:p.bot,secured:p.secured,stolen:p.stolen,extracted:p.extracted,extractAt:p.extractAt??9999,reward:p.extracted?10+Math.floor(p.secured/10):3})).sort((a,b)=>b.secured-a.secured||a.extractAt-b.extractAt||a.id.localeCompare(b.id)).map((p,i)=>({...p,rank:p.secured>0?i+1:0,won:i===0&&p.secured>0}));
+  this.results=this.players.map(p=>({id:p.id,name:p.name,skin:p.skin,bot:p.bot,secured:p.secured,stolen:p.stolen,extracted:p.extracted,extractAt:p.extractAt??9999,reward:p.extracted?10+Math.floor(p.secured/10):3,completed:p.connected&&!p.bot,lootCollected:p.lootCollected||0,shoveHits:p.shoveHits||0,abilitiesUsed:p.abilitiesUsed||0,sunstoneSecured:p.extracted&&p.bag.some(t=>t.kind==="sunstone")})).sort((a,b)=>b.secured-a.secured||a.extractAt-b.extractAt||a.id.localeCompare(b.id)).map((p,i)=>({...p,rank:p.secured>0?i+1:0,won:i===0&&p.secured>0}));
   if(this.results[0]?.won)this.results[0].reward+=25;
+  // Only server-observed match actions count. CPU and disconnected players earn no career XP.
+  for(const r of this.results){
+   const base=15+(r.extracted?10:0)+Math.min(60,Math.floor(r.secured/8))+Math.min(10,2*r.shoveHits)+Math.min(5,2*r.abilitiesUsed)+(r.won?20:0)+(r.sunstoneSecured?10:0);
+   r.xp=r.completed?(this.mode==="practice"?Math.floor(base*.5):base):0;
+  }
   this.event("finish","",reason);
  }
  rushSnapshot(){
   if(!this.rush)return null;
-  if(this.rush.id===null)return {state:"waiting",seconds:Math.max(0,this.rush.at-this.clock)};
+  if(this.rush.id===null)return {state:"waiting",seconds:Math.max(0,this.rush.at-Math.max(0,this.clock))};
   const item=this.loot.find(t=>t.id===this.rush.id);
   if(item)return {state:"loose",x:item.x,y:item.y,value:item.value};
   const holder=this.players.find(p=>p.bag.some(t=>t.id===this.rush.id));
@@ -236,7 +241,7 @@ class Room{
    walls:this.arena.walls,barrier:{...this.arena.barrier,active:this.barrierUntil>Math.max(0,this.clock)},switches:this.arena.switches,
    gates:this.arena.gates.map(g=>({...g,open:this.gateOpen(g),warning:this.remaining<20&&this.remaining>g.closes})),
    lasers:this.arena.lasers.map(l=>({...l,state:this.laserState(l)})),loot:this.loot.map(({id,kind,value,weight,x,y,available})=>({id,kind,value,weight,x,y,available})),powers:this.powers,
-   players:this.players.map(q=>({id:q.id,name:q.name,skin:q.skin,bot:q.bot,ready:q.ready,connected:q.connected,x:q.x,y:q.y,dir:q.dir,value:q.value,weight:q.weight,secured:q.secured,stolen:q.stolen,extracted:q.extracted,gateProgress:q.gateProgress,ability:q.ability,shield:q.shieldUntil>Math.max(0,this.clock),dash:q.dashUntil>Math.max(0,this.clock),magnet:q.magnetUntil>Math.max(0,this.clock),stunned:q.stunUntil>Math.max(0,this.clock),shove:Math.max(0,q.shoveUntil-this.clock)})),
+   players:this.players.map(q=>({id:q.id,name:q.name,skin:q.skin,bot:q.bot,ready:q.ready,connected:q.connected,x:q.x,y:q.y,dir:q.dir,value:q.value,weight:q.weight,secured:q.secured,stolen:q.stolen,extracted:q.extracted,gateProgress:q.gateProgress,ability:q.ability,shield:q.shieldUntil>Math.max(0,this.clock),dash:q.dashUntil>Math.max(0,this.clock),magnet:q.magnetUntil>Math.max(0,this.clock),stunned:q.stunUntil>Math.max(0,this.clock),shove:Math.max(0,q.shoveUntil-Math.max(0,this.clock))})),
    events:this.events,results:this.results};
  }
 }
