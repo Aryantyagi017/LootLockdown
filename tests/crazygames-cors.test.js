@@ -20,5 +20,5 @@ test("CrazyGames hosted clients can preflight and join the existing API; lookali
  const q=await post("join",{name:"Crazy Beta",code:p.snapshot.code},b);
  const sync=await post("sync",{token:p.token,seq:1},a);
  assert.notEqual(p.token,q.token);assert.equal(q.snapshot.code,sync.snapshot.code);assert.deepEqual(q.snapshot.players.map(x=>x.id),sync.snapshot.players.map(x=>x.id));
- const health=await fetch(base+"/api/health");assert.equal((await health.json()).version,"0.3.1");
+ const health=await fetch(base+"/api/health");assert.equal((await health.json()).version,"0.3.2");
 });

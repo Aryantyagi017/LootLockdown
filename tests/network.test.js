@@ -17,10 +17,17 @@ test("two independent HTTP clients share a real room, move, pick up, extract, ag
  let s=await a.enter("create",{name:"Alpha"});await b.enter("join",{name:"Beta",code:s.code});assert.notEqual(a.token,b.token);assert.notEqual(a.snap.you,b.snap.you);
  await a.sync("ready");await b.sync("ready");await wait(40);let started=await a.sync("start");assert.equal(started.status,200);assert.equal(a.snap.state,"countdown");await wait(220);
  // Distinct connections drive both characters using only movement requests.
- let initialA=a.self(),picked=false;
- for(let i=0;i<25;i++){await Promise.all([a.sync("",1,0),b.sync("",-1,0)]);await wait(80);if(a.self().value>0&&b.self().value>0){picked=true;break}}
- assert(picked,"both clients should actually collect the nearby starter gold");
- const alphaAtB=b.snap.players.find(p=>p.id===a.snap.you);assert(alphaAtB.x>initialA.x,"remote motion must propagate");
+ const initialA=a.self();let picked=false,remoteMoved=false;
+ for(let i=0;i<25;i++){
+  const replies=await Promise.all([a.sync("",1,0),b.sync("",-1,0)]);
+  assert(replies.every(r=>r.status===200),"both clients must successfully sync");
+  picked=a.self().value>0&&b.self().value>0;
+  remoteMoved=b.snap.players.find(p=>p.id===a.snap.you).x>initialA.x;
+  if(picked&&remoteMoved)break;
+  await wait(80);
+ }
+ assert(picked,"both clients should actually collect loot");
+ assert(remoteMoved,"remote motion must propagate");
  let targetA=[2,9],targetB=[26,9];
  for(let i=0;i<115;i++){
   if(a.snap.state==="results"&&b.snap.state==="results")break;

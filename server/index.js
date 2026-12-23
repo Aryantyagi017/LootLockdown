@@ -4,7 +4,8 @@ const {Room}=require("./game");
 const WEB=path.resolve(__dirname,"../web");
 const files={"/":"index.html","/index.html":"index.html","/styles.css":"styles.css","/client.js":"client.js","/progression.js":"progression.js","/icon.png":"icon.png"};
 const apiPaths=new Set(["/api/create","/api/join","/api/sync","/api/leave","/api/health"]);
-function crazyOrigin(origin){
+function approvedClientOrigin(origin){
+ if(origin==="https://localhost")return true; // Capacitor Android local application origin; no cookie credentials.
  if(typeof origin!=="string")return false;
  try{const u=new URL(origin);return u.protocol==="https:"&&u.origin===origin&&(!u.port||u.port==="443")&&(u.hostname==="crazygames.com"||u.hostname.endsWith(".crazygames.com"));}catch{return false}
 }
@@ -19,7 +20,7 @@ function createServer(options={}){
   try{
    const pathname=new URL(req.url,"http://localhost").pathname;
    if(apiPaths.has(pathname)){
-    const allowed=crazyOrigin(req.headers.origin);
+    const allowed=approvedClientOrigin(req.headers.origin);
     res.setHeader("Vary","Origin");
     if(allowed){
      res.setHeader("Access-Control-Allow-Origin",req.headers.origin);
@@ -29,7 +30,7 @@ function createServer(options={}){
     }
     if(req.method==="OPTIONS"){res.writeHead(allowed?204:403);res.end();return}
    }
-   if(req.method==="GET"&&pathname==="/api/health"){respond(res,200,{ok:true,rooms:rooms.size,protocol:2,version:"0.3.1"});return}
+   if(req.method==="GET"&&pathname==="/api/health"){respond(res,200,{ok:true,rooms:rooms.size,protocol:2,version:"0.3.2"});return}
    if(req.method==="GET"&&files[pathname]){
     let f=path.join(WEB,files[pathname]);res.writeHead(200,{"Content-Type":types[path.extname(f)],"Cache-Control":"no-cache","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'","Referrer-Policy":"no-referrer"});
     fs.createReadStream(f).on("error",()=>res.destroy()).pipe(res);return;
